@@ -135,8 +135,8 @@ Todos funcionan como **`!comando @usuario`** y envían un **GIF de anime** + fra
 1. **Descarga el proyecto** desde GitHub:
    - **Opción A (con Git):**
      ```bash
-     git clone https://github.com/TU_USUARIO/TU_REPO.git
-     cd TU_REPO
+     git clone https://github.com/yeifl/whatsapp-bot.git
+     cd whatsapp-bot
      ```
    - **Opción B (ZIP sin Git):** En GitHub pulsa el botón verde **Code → Download ZIP**, descomprímelo y abre una terminal dentro de la carpeta.
 2. **Instala las dependencias:**
@@ -171,8 +171,8 @@ Abre Termux y ejecuta estos pasos en orden:
    ```
 2. **Descargar el bot desde GitHub:**
    ```bash
-   git clone https://github.com/TU_USUARIO/TU_REPO.git
-   cd TU_REPO
+   git clone https://github.com/yeifl/whatsapp-bot.git
+   cd whatsapp-bot
    ```
    *(Si tu repositorio es privado, GitHub te pedirá tu usuario y un **Personal Access Token** como contraseña.)*
 3. **Instalar dependencias:**
