@@ -12,9 +12,12 @@ export const config = {
   // Números de los dueños (sin '+' ni espacios). Ejemplo: ['573001234567']
   owners: [],
 
-  // El bot ignora mensajes en privado por defecto.
-  // Cámbialo a true si deseas que también responda en chats privados.
-  responderEnPrivado: false,
+  // Responder también en chats privados (normales) además de grupos.
+  responderEnPrivado: true,
+
+  // Permitir que el propio número vinculado (tú) use comandos del bot.
+  // El bot igual ignora los mensajes que ÉL mismo envía para evitar bucles.
+  permitirComandosPropios: true,
 
   // Metadatos por defecto para los stickers creados
   stickerPack: 'NexusBot Stickers',

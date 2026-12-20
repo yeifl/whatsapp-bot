@@ -208,6 +208,23 @@ async function iniciarBot() {
     syncFullHistory: false,
   });
 
+  // Rastrea los IDs enviados POR EL BOT para evitar bucles infinitos
+  // sin bloquear los comandos que tú escribas desde tu propio teléfono.
+  const mensajesDelBot = new Set();
+  const sendMessageOriginal = sock.sendMessage.bind(sock);
+  sock.sendMessage = async (...args) => {
+    const res = await sendMessageOriginal(...args);
+    const sentId = res?.key?.id;
+    if (sentId) {
+      mensajesDelBot.add(sentId);
+      if (mensajesDelBot.size > 1000) {
+        const primero = mensajesDelBot.values().next().value;
+        mensajesDelBot.delete(primero);
+      }
+    }
+    return res;
+  };
+
   // Guardar credenciales automáticamente cuando WhatsApp las actualice
   sock.ev.on('creds.update', saveCreds);
 
@@ -323,8 +340,8 @@ async function iniciarBot() {
       try {
         if (!msg.message) continue;
 
-        // 1. Ignorar siempre los mensajes propios del bot
-        if (msg.key.fromMe) continue;
+        // 1. Ignorar SIEMPRE los mensajes que envió el propio bot (evita bucles infinitos)
+        if (msg.key?.id && mensajesDelBot.has(msg.key.id)) continue;
 
         const chatId = normalizarJid(msg.key.remoteJid);
         if (!chatId || chatId === 'status@broadcast') continue;
@@ -334,12 +351,23 @@ async function iniciarBot() {
         // 2. No responder en privado si no está habilitado en config.js
         if (!esGrupo && !config.responderEnPrivado) continue;
 
-        const senderId = normalizarJid(esGrupo ? msg.key.participant || msg.key.remoteJid : chatId);
-        const pushName = msg.pushName || 'Usuario';
         const texto = extraerTexto(msg.message).trim();
+        const esMio = Boolean(msg.key.fromMe);
+
+        // Si el mensaje salió de tu mismo teléfono vinculado, solo procesar comandos (!)
+        // o respuestas a juegos activos (!trivia / !adivina) si está permitido en config.js
+        if (esMio) {
+          if (!config.permitirComandosPropios || !texto) continue;
+          const esJuegoActivo = triviasActivas.has(chatId) || adivinasActivos.has(chatId);
+          if (!texto.startsWith(config.prefix) && !esJuegoActivo) continue;
+        }
 
         const botJid = normalizarJid(sock.user?.id || '');
         const botLid = normalizarJid(sock.user?.lid || '');
+        const senderId = esMio
+          ? botJid || normalizarJid(esGrupo ? msg.key.participant || msg.key.remoteJid : chatId)
+          : normalizarJid(esGrupo ? msg.key.participant || msg.key.remoteJid : chatId);
+        const pushName = msg.pushName || (esMio ? 'Owner' : 'Usuario');
 
         // Helper para responder citando el mensaje original
         const reply = (contenido, mentions = []) =>
@@ -359,8 +387,8 @@ async function iniciarBot() {
           return groupMetadata;
         };
 
-        // 4. ANTILINK: borrar links de otros grupos de WhatsApp (solo si no es admin)
-        if (esGrupo && texto && contieneLinkGrupo(texto)) {
+        // 4. ANTILINK: borrar links de otros grupos de WhatsApp (solo si no es admin ni propio)
+        if (esGrupo && !esMio && texto && contieneLinkGrupo(texto)) {
           const grupoConfig = obtenerGrupo(chatId);
           if (grupoConfig.antilink) {
             const meta = await obtenerMeta();
@@ -384,8 +412,10 @@ async function iniciarBot() {
 
         // 5. SISTEMA DE XP AUTOMÁTICO: cada mensaje da 5 XP y suma mensajes enviados
         const usuario = obtenerUsuario(senderId, pushName);
-        usuario.mensajes += 1;
-        usuario.xp += config.xpPorMensaje;
+        if (!esMio) {
+          usuario.mensajes += 1;
+          usuario.xp += config.xpPorMensaje;
+        }
 
         let subioNivel = false;
         while (usuario.xp >= xpParaSiguienteNivel(usuario.nivel)) {
@@ -451,6 +481,7 @@ async function iniciarBot() {
         }
 
         // Ejecutar el comando
+        console.log(`⚡ [CMD] ${esGrupo ? 'GRUPO' : 'PRIVADO'} | ${pushName}: ${texto}`);
         await comando.execute({
           sock,
           msg,
