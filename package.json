@@ -1,0 +1,21 @@
+{
+  "name": "whatsapp-bot-discord",
+  "version": "2.0.0",
+  "description": "Bot de WhatsApp completo estilo Discord con Node.js, Baileys v7, stickers, juegos, economía, XP, roleplay y administración",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.0.0",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
