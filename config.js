@@ -31,6 +31,17 @@ export const config = {
   dailyCooldownMs: 24 * 60 * 60 * 1000,
   robarCooldownMs: 15 * 60 * 1000, // 15 min entre intentos de robo
 
+  // Modo de vinculación al iniciar sesión por primera vez:
+  // 'preguntar' -> pregunta en consola si prefieres QR o código de 8 dígitos
+  // 'qr'        -> muestra directamente el código QR
+  // 'codigo'    -> pide/usa un código de 8 dígitos por número (ideal en celular sin PC)
+  modoVinculacion: process.env.AUTH_MODE || 'preguntar',
+
+  // Solo si modoVinculacion = 'codigo' (número con código de país, SIN '+' ni espacios).
+  // Ejemplo Colombia: '573001234567' | México: '5215512345678' | España: '346001234567'
+  // También puedes usar la variable de entorno PHONE_NUMBER en Railway / Render.
+  numeroVinculacion: process.env.PHONE_NUMBER || '',
+
   // Rutas de almacenamiento
   authDir: './database/auth_session',
   dbPath: './database/db.json',

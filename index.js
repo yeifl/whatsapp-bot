@@ -12,6 +12,7 @@ import makeWASocket, {
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
 import http from 'http';
+import readline from 'readline/promises';
 import { existsSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -48,6 +49,160 @@ const aliasMap = new Map();
 // Estado global de conexión para el endpoint HTTP (Render / Railway 24/7)
 let estadoConexion = 'iniciando';
 let reconectando = false;
+let seleccionAuthCache = null;
+
+/**
+ * Pregunta en terminal (PC o Termux en celular) si el usuario prefiere QR o código de 8 dígitos.
+ * Si hay variables de entorno (Railway/Render) o config.js fijo, las usa automáticamente.
+ */
+async function obtenerModoVinculacion() {
+  if (seleccionAuthCache) return seleccionAuthCache;
+
+  const modoEnv = String(config.modoVinculacion || 'preguntar').toLowerCase().trim();
+  const numEnv = String(config.numeroVinculacion || '').replace(/\D/g, '');
+
+  // Si ya se indicó modo 'codigo' o 'pairing' con número válido
+  if ((modoEnv === 'codigo' || modoEnv === 'pairing') && numEnv.length >= 8) {
+    seleccionAuthCache = { modo: 'codigo', numero: numEnv };
+    return seleccionAuthCache;
+  }
+
+  // Si se fijó explícitamente modo QR
+  if (modoEnv === 'qr') {
+    seleccionAuthCache = { modo: 'qr', numero: '' };
+    return seleccionAuthCache;
+  }
+
+  // En servidores sin consola interactiva (Railway/Render) sin PHONE_NUMBER, usar QR
+  if (!process.stdin.isTTY) {
+    seleccionAuthCache = { modo: 'qr', numero: '' };
+    return seleccionAuthCache;
+  }
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    let modo = modoEnv === 'codigo' || modoEnv === 'pairing' ? 'codigo' : '';
+
+    if (!modo) {
+      console.log('\n======================================================');
+      console.log('🔐 ¿CÓMO QUIERES INICIAR SESIÓN EN WHATSAPP?');
+      console.log('  [1] Código QR (escanear con la cámara)');
+      console.log('  [2] Código de 8 dígitos (ideal desde tu celular, sin PC)');
+      console.log('======================================================');
+      const opcion = (await rl.question('Elige 1 o 2 [por defecto 1]: ')).trim();
+      modo = opcion === '2' ? 'codigo' : 'qr';
+    }
+
+    if (modo === 'codigo') {
+      let numero = numEnv;
+      while (numero.length < 8) {
+        const entrada = await rl.question(
+          '\n📱 Escribe tu número con código de país (sin + ni espacios, ej: 573001234567): '
+        );
+        numero = entrada.replace(/\D/g, '');
+        if (numero.length < 8) {
+          console.log('⚠️ Número inválido. Incluye el código de país (ej: 573001234567).');
+        }
+      }
+      seleccionAuthCache = { modo: 'codigo', numero };
+      return seleccionAuthCache;
+    }
+
+    seleccionAuthCache = { modo: 'qr', numero: '' };
+    return seleccionAuthCache;
+  } finally {
+    rl.close();
+  }
+}
+
+/**
+ * Conecta el bot a WhatsApp usando Baileys v7 con reconexión automática.
+ */
+async function iniciarBot() {
+  reconectando = false;
+  cargarDB();
+
+  // Guarda credenciales de sesión en database/auth_session/
+  const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
+
+  // Solo preguntar método de vinculación si aún no hay sesión registrada
+  const necesitaVincular = !state.creds.registered;
+  const authSeleccion = necesitaVincular
+    ? await obtenerModoVinculacion()
+    : { modo: 'qr', numero: '' };
+  let codigoSolicitado = false;
+
+  // Obtiene la versión más reciente de WhatsApp Web compatible
+  const { version, isLatest } = await fetchLatestBaileysVersion();
+  console.log(`📡 Conectando con WhatsApp Web v${version.join('.')} (última: ${isLatest ? 'sí' : 'no'})`);
+
+  const sock = makeWASocket({
+    version,
+    auth: state,
+    logger,
+    browser: Browsers.ubuntu('Chrome'),
+    markOnlineOnConnect: false,
+    syncFullHistory: false,
+  });
+
+  // Rastrea los IDs enviados POR EL BOT para evitar bucles infinitos
+  // sin bloquear los comandos que tú escribas desde tu propio teléfono.
+  const mensajesDelBot = new Set();
+  const sendMessageOriginal = sock.sendMessage.bind(sock);
+  sock.sendMessage = async (...args) => {
+    const res = await sendMessageOriginal(...args);
+    const sentId = res?.key?.id;
+    if (sentId) {
+      mensajesDelBot.add(sentId);
+      if (mensajesDelBot.size > 1000) {
+        const primero = mensajesDelBot.values().next().value;
+        mensajesDelBot.delete(primero);
+      }
+    }
+    return res;
+  };
+
+  // Guardar credenciales automáticamente cuando WhatsApp las actualice
+  sock.ev.on('creds.update', saveCreds);
+
+  // Manejo de conexión, código QR, código de 8 dígitos y reconexión automática
+  sock.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect, qr } = update;
+
+    // Si aún no está vinculado, mostrar QR o solicitar código de 8 dígitos
+    if (qr) {
+      if (authSeleccion.modo === 'codigo' && !sock.authState.creds.registered) {
+        if (!codigoSolicitado) {
+          codigoSolicitado = true;
+          estadoConexion = 'esperando_codigo';
+          try {
+            console.log(`\n⏳ Generando código de vinculación para +${authSeleccion.numero}...`);
+            const crudo = await sock.requestPairingCode(authSeleccion.numero);
+            const formateado = crudo?.match(/.{1,4}/g)?.join('-') || crudo;
+            console.log('\n======================================================');
+            console.log(`🔑 TU CÓDIGO DE VINCULACIÓN ES:  ${formateado}`);
+            console.log('======================================================');
+            console.log('En tu celular abre WhatsApp:');
+            console.log('1. Ajustes (o ⋮) > Dispositivos vinculados');
+            console.log('2. Vincular un dispositivo');
+            console.log('3. Toca "Vincular con el número de teléfono"');
+            console.log(`4. Escribe el código: ${formateado}`);
+            console.log('======================================================\n');
+          } catch (err) {
+            codigoSolicitado = false;
+            console.error('❌ Error pidiendo el código de vinculación:', err.message);
+            console.log('💡 Verifica que el número incluya código de país (sin + ni espacios).');
+          }
+        }
+      } else {
+        estadoConexion = 'esperando_qr';
+        console.log('\n======================================================');
+        console.log('📱 ESCANEA ESTE CÓDIGO QR EN TU WHATSAPP:');
+        console.log('WhatsApp > Ajustes > Dispositivos vinculados > Vincular');
+        console.log('======================================================\n');
+        qrcode.generate(qr, { small: true });
+      }
+    }
 
 /**
  * Carga todos los archivos .js de la carpeta comandos/.
