@@ -90,6 +90,10 @@ Todos funcionan como **`!comando @usuario`** y envían un **GIF de anime** + fra
 | `!correr @user` | Salir corriendo 🏃‍♂️💨 |
 | `!cocinar @user` | Cocinar un platillo 👨‍🍳🍳 |
 | `!cantar @user` | Cantar una serenata 🎤🎶 |
+| `!coquetear @user` | Coqueteo juguetón y respetuoso 😉 |
+| `!seducir @user` | Invitar a una cita con un guiño coqueto 😏 |
+| `!bailelento @user` | Invitar a un baile lento, solo si acepta 💃🕺 |
+| `!susurrar @user` | Dedicar un cumplido coqueto 🤫 |
 | `!casarse @user` | Boda en broma (**se guarda en `!perfil`**) 💍 |
 | `!divorciarse @user` | Divorcio en broma (**actualiza `!perfil`**) 💔 |
 

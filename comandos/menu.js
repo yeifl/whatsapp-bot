@@ -37,6 +37,7 @@ export default {
       `• ${p}dormir ${p}llorar ${p}enojar ${p}reir\n` +
       `• ${p}abrazar ${p}apapachar ${p}pegar ${p}patear\n` +
       `• ${p}salto ${p}correr ${p}cocinar ${p}cantar\n` +
+      `• ${p}coquetear ${p}seducir ${p}bailelento ${p}susurrar (coquetos)\n` +
       `• ${p}casarse ${p}divorciarse\n\n` +
       `😂 *DIVERTIDOS EXTRA*\n` +
       `• ${p}ship @u1 @u2 | ${p}gay @user | ${p}8ball <pregunta>\n` +
