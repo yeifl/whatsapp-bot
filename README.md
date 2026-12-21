@@ -171,10 +171,10 @@ Todos funcionan como **`!comando @usuario`** y envían un **GIF de anime** + fra
 
 Abre Termux y ejecuta estos pasos en orden:
 
-1. **Actualizar paquetes e instalar Node.js, Git y FFmpeg:**
+1. **Actualizar paquetes e instalar Node.js, Git, FFmpeg y tmux:**
    ```bash
    pkg update && pkg upgrade -y
-   pkg install nodejs-lts git ffmpeg -y
+   pkg install nodejs-lts git ffmpeg tmux -y
    ```
 2. **Descargar el bot desde GitHub:**
    ```bash
@@ -186,16 +186,25 @@ Abre Termux y ejecuta estos pasos en orden:
    ```bash
    npm install
    ```
-4. **Iniciar el bot:**
+4. **Iniciar el bot dentro de una sesión persistente:**
+   ```bash
+   termux-wake-lock
+   tmux new -s kira
+   ```
+   Dentro de la sesión de tmux, inicia el bot:
    ```bash
    npm start
    ```
-5. **Evitar que Android cierre Termux en segundo plano:**
-   - Ejecuta `termux-wake-lock` antes de `npm start`.
-   - En los ajustes de tu teléfono: **Ajustes → Aplicaciones → Termux → Batería → Sin restricciones**.
-6. **Para escanear el QR desde el mismo celular:**
-   - Si solo tienes **1 teléfono**, toma captura del QR o muéstralo en otro dispositivo (PC/tablet/otro celular) para escanearlo desde WhatsApp.
-   - Si tienes **2 teléfonos**, abre WhatsApp en el teléfono del bot y escanea el QR que se ve en la pantalla de Termux.
+   La primera vez, elige la vinculación **por código**. En WhatsApp ve a **Ajustes → Dispositivos vinculados → Vincular un dispositivo → Vincular con el número de teléfono** e introduce el código que muestra Termux.
+5. **Dejarlo funcionando en segundo plano:** pulsa `Ctrl+B` y luego `D` para salir de tmux sin detener el bot. Puedes cambiar de aplicación o cerrar la ventana de Termux.
+6. **Volver a ver los registros o detener el bot:**
+   ```bash
+   tmux attach -t kira
+   ```
+   Ya dentro de la sesión, pulsa `Ctrl+C` para detener el bot. Para salir sin detenerlo, pulsa `Ctrl+B` y luego `D`.
+7. **Evitar que Android cierre Termux:**
+   - En los ajustes del teléfono, configura **Ajustes → Aplicaciones → Termux → Batería → Sin restricciones** y permite la actividad en segundo plano.
+   - `tmux` mantiene la sesión al salir de Termux; `termux-wake-lock` ayuda a evitar que Android suspenda el teléfono. El sistema todavía puede cerrar aplicaciones por ahorro de batería o al reiniciar el dispositivo.
 
 ### 🍎 iPhone (iOS)
 iOS no permite ejecutar Node.js + FFmpeg de forma estable en segundo plano como Termux. Para usarlo desde iPhone, la mejor opción es **desplegar el bot en Railway o Render** (sección siguiente) y administrar el grupo directamente desde WhatsApp.
