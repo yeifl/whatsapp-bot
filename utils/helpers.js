@@ -106,18 +106,20 @@ export function obtenerMencionados(msgObj) {
 /**
  * Comprueba si un JID pertenece a la lista de owners en config.js.
  */
-export function esOwner(senderJid) {
-  const num = obtenerNumeroJid(senderJid);
-  return config.owners.some((o) => String(o).replace(/\D/g, '') === num);
+export function esOwner(senderJid, senderAlt = '') {
+  const numeros = [senderJid, senderAlt].filter(Boolean).map(obtenerNumeroJid);
+  return config.owners.some((o) => numeros.includes(String(o).replace(/\D/g, '')));
 }
 
 /**
  * Comprueba si quien envía el mensaje y el bot son administradores en un grupo.
  * Compatible tanto con @s.whatsapp.net como con @lid (Baileys v7).
  */
-export function obtenerEstadoAdmin(participantes = [], senderJid = '', botJid = '', botLid = '') {
+export function obtenerEstadoAdmin(participantes = [], senderJid = '', botJid = '', botLid = '', senderAlt = '') {
   const senderNorm = normalizarJid(senderJid);
   const senderNum = obtenerNumeroJid(senderNorm);
+  const senderAltNorm = normalizarJid(senderAlt);
+  const senderAltNum = obtenerNumeroJid(senderAltNorm);
   const botNorm = normalizarJid(botJid);
   const botNum = obtenerNumeroJid(botNorm);
   const botLidNorm = normalizarJid(botLid);
@@ -126,18 +128,27 @@ export function obtenerEstadoAdmin(participantes = [], senderJid = '', botJid = 
   const coincide = (p, targetNorm, targetNum) => {
     if (!targetNorm && !targetNum) return false;
     const ids = [p.id, p.jid, p.lid, p.phoneNumber].filter(Boolean);
-    return ids.some((id) => normalizarJid(id) === targetNorm || obtenerNumeroJid(id) === targetNum);
+    return ids.some((id) => {
+      const idNorm = normalizarJid(id);
+      const idNum = obtenerNumeroJid(idNorm);
+      return (targetNorm && idNorm === targetNorm) || (targetNum && idNum === targetNum);
+    });
   };
 
-  const entrySender = participantes.find((p) => coincide(p, senderNorm, senderNum));
+  const entrySender = participantes.find(
+    (p) =>
+      coincide(p, senderNorm, senderNum) ||
+      coincide(p, senderAltNorm, senderAltNum)
+  );
   const entryBot = participantes.find(
     (p) => coincide(p, botNorm, botNum) || coincide(p, botLidNorm, botLidNum)
   );
 
-  const tieneRolAdmin = (p) => p?.admin === 'admin' || p?.admin === 'superadmin';
+  const tieneRolAdmin = (p) =>
+    p?.admin === 'admin' || p?.admin === 'superadmin' || p?.isAdmin === true || p?.isSuperAdmin === true;
 
   return {
-    esSenderAdmin: tieneRolAdmin(entrySender) || esOwner(senderJid),
+    esSenderAdmin: tieneRolAdmin(entrySender) || esOwner(senderJid, senderAlt),
     esBotAdmin: tieneRolAdmin(entryBot),
   };
 }

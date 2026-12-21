@@ -459,6 +459,7 @@ async function iniciarBot() {
 
         const botJid = normalizarJid(sock.user?.id || '');
         const botLid = normalizarJid(sock.user?.lid || '');
+        const senderAlt = normalizarJid(msg.key.participantAlt || (esMio ? botLid : ''));
         const senderId = esMio
           ? botJid || normalizarJid(esGrupo ? msg.key.participant || msg.key.remoteJid : chatId)
           : normalizarJid(esGrupo ? msg.key.participant || msg.key.remoteJid : chatId);
@@ -491,7 +492,8 @@ async function iniciarBot() {
               meta?.participants || [],
               senderId,
               botJid,
-              botLid
+              botLid,
+              senderAlt
             );
 
             if (!esSenderAdmin && esBotAdmin) {
@@ -563,7 +565,7 @@ async function iniciarBot() {
         let estadoAdmin = { esSenderAdmin: false, esBotAdmin: false };
         if (esGrupo && (comando.adminOnly || comando.botAdminOnly)) {
           const meta = await obtenerMeta();
-          estadoAdmin = obtenerEstadoAdmin(meta?.participants || [], senderId, botJid, botLid);
+          estadoAdmin = obtenerEstadoAdmin(meta?.participants || [], senderId, botJid, botLid, senderAlt);
 
           if (comando.adminOnly && !estadoAdmin.esSenderAdmin) {
             await reply('⛔ Solo los *administradores* del grupo pueden usar este comando.');

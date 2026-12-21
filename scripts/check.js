@@ -7,6 +7,7 @@ import { VERDADES, RETOS } from '../juegos/verdad_reto.js';
 import { TRIVIA_PREGUNTAS } from '../juegos/trivia_data.js';
 import { obtenerRutaFfmpeg, textoASticker, stickerAImagen, convertirAGifMp4 } from '../utils/sticker.js';
 import { obtenerGifAccion } from '../utils/action.js';
+import { obtenerEstadoAdmin } from '../utils/helpers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
@@ -28,7 +29,30 @@ async function verificar() {
   }
   console.log(`✅ Comandos cargados (${nombres.length}): ${nombres.join(', ')}`);
 
-  // 2. Verificar bancos de datos de juegos
+  // 2. Verificar permisos usando JID alternativos y los flags de Baileys v7
+  const estadoAdmin = obtenerEstadoAdmin(
+    [
+      { id: '111111@lid', phoneNumber: '573001000001@s.whatsapp.net', isAdmin: true },
+      { id: '222222@lid', phoneNumber: '573001000002@s.whatsapp.net', isSuperAdmin: true },
+    ],
+    '999999@lid',
+    '573001000002@s.whatsapp.net',
+    '222222@lid',
+    '573001000001@s.whatsapp.net'
+  );
+  if (!estadoAdmin.esSenderAdmin || !estadoAdmin.esBotAdmin) {
+    throw new Error('No se detectaron los roles admin con JID alternativo/LID.');
+  }
+  const estadoNoAdmin = obtenerEstadoAdmin(
+    [{ id: '333333@lid', phoneNumber: '573001000003@s.whatsapp.net', admin: null }],
+    '333333@lid'
+  );
+  if (estadoNoAdmin.esSenderAdmin) {
+    throw new Error('Un participante sin rol admin fue autorizado.');
+  }
+  console.log('✅ Permisos de admin validados para LID/PN y flags de Baileys v7');
+
+  // 3. Verificar bancos de datos de juegos
   console.log(`✅ Verdades: ${VERDADES.length} (requerido: >100)`);
   console.log(`✅ Retos: ${RETOS.length} (requerido: >100)`);
   console.log(`✅ Trivias: ${TRIVIA_PREGUNTAS.length}`);
@@ -37,13 +61,13 @@ async function verificar() {
     throw new Error('Se requieren al menos 100 verdades y 100 retos.');
   }
 
-  // 3. Verificar FFmpeg creando un sticker de texto real y convirtiéndolo a PNG
+  // 4. Verificar FFmpeg creando un sticker de texto real y convirtiéndolo a PNG
   console.log(`🔧 FFmpeg detectado: ${obtenerRutaFfmpeg()}`);
   const webp = await textoASticker('Prueba NexusBot');
   const png = await stickerAImagen(webp);
   console.log(`✅ Sticker de texto generado (${webp.length} bytes) y convertido a PNG (${png.length} bytes)`);
 
-  // 4. Probar conectividad opcional a API de GIFs
+  // 5. Probar conectividad opcional a API de GIFs
   const gifUrl = await obtenerGifAccion({ waifu: 'hug', otaku: 'hug', nekos: 'hug' });
   console.log(`✅ API GIF de prueba: ${gifUrl || 'sin conexión a internet (fallback a texto activo)'}`);
 
