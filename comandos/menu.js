@@ -16,6 +16,7 @@ export default {
       `• ${p}sticker / ${p}s — Sticker; audio si el video tiene (hasta 5 s, 500 KB)\n` +
       `• ${p}sticker texto <frase> — Sticker de texto\n` +
       `• ${p}clip — Video cuadrado de hasta 6 s con audio\n` +
+      `• ${p}video / ${p}vid — Video con su audio original\n` +
       `• ${p}togif — Sticker animado a GIF\n` +
       `• ${p}tomedia — Sticker a imagen PNG\n\n` +
       `🎮 *DINÁMICAS Y JUEGOS*\n` +

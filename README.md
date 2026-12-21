@@ -35,6 +35,7 @@ Bot completo de WhatsApp creado con **Node.js 20+**, **Baileys v7** y **FFmpeg**
 | `!sticker` | `!s` | Convierte una imagen, video o GIF en sticker 512×512; en videos con audio añade hasta 5 s de sonido. Stickers animados de hasta 5 s y 500 KB. | Responder a un video con `!s` |
 | `!sticker texto <frase>` | `!s texto` | Crea un sticker con texto personalizado sobre fondo oscuro. | `!sticker texto Hola grupo` |
 | `!clip` | — | Recorta los primeros 6 segundos de un video, lo hace cuadrado y conserva el audio. Acepta videos de hasta 64 MB. | Responder a un video con `!clip` |
+| `!video` | `!vid` | Reenvía un video adjunto o citado con su audio original. | Responder a un video con `!video` |
 | `!togif` | — | Convierte un sticker animado citado a GIF (video MP4 en bucle). | Responder a un sticker con `!togif` |
 | `!tomedia` | `!toimg` | Convierte un sticker citado a imagen PNG. | Responder a un sticker con `!tomedia` |
 
