@@ -42,6 +42,12 @@ export function obtenerRutaFfmpeg() {
   return rutaFfmpegCache;
 }
 
+function obtenerRutaFfprobe() {
+  const ffmpeg = obtenerRutaFfmpeg();
+  const ffprobeName = ffmpeg.toLowerCase().endsWith('.exe') ? 'ffprobe.exe' : 'ffprobe';
+  return ffmpeg.replace(/ffmpeg(?:\.exe)?$/i, ffprobeName);
+}
+
 /**
  * Busca una fuente del sistema (Windows o Linux) para dibujar texto en !sticker texto.
  */
@@ -78,6 +84,28 @@ export function ejecutarFfmpeg(args) {
     proceso.on('close', (code) => {
       if (code === 0) resolve();
       else reject(new Error(`FFmpeg terminó con error (${code}): ${stderr.slice(-400)}`));
+    });
+  });
+}
+
+function ejecutarFfprobe(args) {
+  return new Promise((resolve, reject) => {
+    const bin = obtenerRutaFfprobe();
+    const proceso = spawn(bin, args, { windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    proceso.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+    proceso.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    proceso.on('error', (err) => {
+      reject(new Error(`No se pudo ejecutar FFprobe (${bin}): ${err.message}`));
+    });
+    proceso.on('close', (code) => {
+      if (code === 0) resolve(stdout);
+      else reject(new Error(`FFprobe terminó con error (${code}): ${stderr.slice(-400)}`));
     });
   });
 }
@@ -132,26 +160,43 @@ export async function agregarExifSticker(webpBuffer, pack, autor) {
 export async function mediaASticker(bufferEntrada, { esVideo = false, pack, autor } = {}) {
   const entrada = archivoTemp(esVideo ? 'mp4' : 'png');
   const salida = archivoTemp('webp');
+  const maxStickerBytes = 500 * 1024;
   try {
     writeFileSync(entrada, bufferEntrada);
     const filtroEscala =
       'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000';
 
     if (esVideo) {
-      await ejecutarFfmpeg([
-        '-y',
-        '-i', entrada,
-        '-t', '7',
-        '-vf', `${filtroEscala},fps=12`,
-        '-vcodec', 'libwebp',
-        '-loop', '0',
-        '-preset', 'default',
-        '-an',
-        '-vsync', '0',
-        '-quality', '55',
-        '-lossless', '0',
-        salida,
-      ]);
+      const perfiles = [
+        { fps: 12, calidad: 55 },
+        { fps: 10, calidad: 45 },
+        { fps: 8, calidad: 35 },
+        { fps: 6, calidad: 25 },
+        { fps: 5, calidad: 15 },
+      ];
+
+      for (const perfil of perfiles) {
+        await ejecutarFfmpeg([
+          '-y',
+          '-i', entrada,
+          '-t', '5',
+          '-vf', `${filtroEscala},fps=${perfil.fps}`,
+          '-pix_fmt', 'yuva420p',
+          '-vcodec', 'libwebp',
+          '-loop', '0',
+          '-preset', 'default',
+          '-an',
+          '-fps_mode', 'passthrough',
+          '-quality', String(perfil.calidad),
+          '-lossless', '0',
+          salida,
+        ]);
+
+        const sticker = await agregarExifSticker(readFileSync(salida), pack || config.stickerPack, autor || config.stickerAuthor);
+        if (sticker.length <= maxStickerBytes) return sticker;
+      }
+
+      throw new Error('El sticker supera 500 KB incluso después de comprimirlo. Prueba con un video de menos movimiento.');
     } else {
       await ejecutarFfmpeg([
         '-y',
@@ -167,6 +212,43 @@ export async function mediaASticker(bufferEntrada, { esVideo = false, pack, auto
 
     const webpCrudo = readFileSync(salida);
     return await agregarExifSticker(webpCrudo, pack || config.stickerPack, autor || config.stickerAuthor);
+  } finally {
+    borrarSeguro(entrada);
+    borrarSeguro(salida);
+  }
+}
+
+/**
+ * Extrae hasta cinco segundos de audio Ogg Opus para un sticker con sonido.
+ */
+export async function extraerAudioSticker(bufferEntrada) {
+  const entrada = archivoTemp('mp4');
+  const salida = archivoTemp('ogg');
+  try {
+    writeFileSync(entrada, bufferEntrada);
+    const pistas = await ejecutarFfprobe([
+      '-v', 'error',
+      '-select_streams', 'a:0',
+      '-show_entries', 'stream=index',
+      '-of', 'csv=p=0',
+      entrada,
+    ]);
+    if (!pistas.trim()) return null;
+
+    await ejecutarFfmpeg([
+      '-y',
+      '-i', entrada,
+      '-t', '5',
+      '-map', '0:a:0',
+      '-vn',
+      '-c:a', 'libopus',
+      '-b:a', '64k',
+      '-ar', '48000',
+      '-ac', '1',
+      '-f', 'ogg',
+      salida,
+    ]);
+    return readFileSync(salida);
   } finally {
     borrarSeguro(entrada);
     borrarSeguro(salida);

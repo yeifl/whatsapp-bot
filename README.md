@@ -32,7 +32,7 @@ Bot completo de WhatsApp creado con **Node.js 20+**, **Baileys v7** y **FFmpeg**
 ### 🎨 Stickers y multimedia
 | Comando | Alias | ¿Qué hace? | Ejemplo |
 | :--- | :--- | :--- | :--- |
-| `!sticker` | `!s` | Convierte una imagen, video o GIF (citado o adjunto) en sticker 512×512. | Responder a una foto con `!s` |
+| `!sticker` | `!s` | Convierte una imagen, video o GIF en sticker 512×512; en videos con audio añade hasta 5 s de sonido. Stickers animados de hasta 5 s y 500 KB. | Responder a un video con `!s` |
 | `!sticker texto <frase>` | `!s texto` | Crea un sticker con texto personalizado sobre fondo oscuro. | `!sticker texto Hola grupo` |
 | `!togif` | — | Convierte un sticker animado citado a GIF (video MP4 en bucle). | Responder a un sticker con `!togif` |
 | `!tomedia` | `!toimg` | Convierte un sticker citado a imagen PNG. | Responder a un sticker con `!tomedia` |

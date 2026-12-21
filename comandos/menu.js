@@ -13,7 +13,7 @@ export default {
       `╚════════════════════╝\n` +
       `Prefijo: *${p}* | ¡Bot estilo Discord!\n\n` +
       `🎨 *STICKERS*\n` +
-      `• ${p}sticker / ${p}s — Imagen/video/GIF a sticker\n` +
+      `• ${p}sticker / ${p}s — Sticker; audio si el video tiene (hasta 5 s, 500 KB)\n` +
       `• ${p}sticker texto <frase> — Sticker de texto\n` +
       `• ${p}togif — Sticker animado a GIF\n` +
       `• ${p}tomedia — Sticker a imagen PNG\n\n` +

@@ -2,15 +2,21 @@ import { downloadMediaMessage, getContentType } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { config } from '../config.js';
 import { desenvolverMensaje, obtenerMensajeCitado } from '../utils/helpers.js';
-import { mediaASticker, textoASticker } from '../utils/sticker.js';
+import { extraerAudioSticker, mediaASticker, textoASticker } from '../utils/sticker.js';
 
 const silentLogger = pino({ level: 'silent' });
+const MAX_MEDIA_BYTES = 64 * 1024 * 1024;
 
-// !sticker / !s — Convierte imagen/video/GIF a sticker, o crea sticker de texto con "!sticker texto <frase>"
+function mediaDemasiadoPesado(mediaMessage) {
+  const fileLength = Number(mediaMessage?.fileLength || 0);
+  return Number.isFinite(fileLength) && fileLength > MAX_MEDIA_BYTES;
+}
+
+// !sticker / !s — Convierte imagen/video/GIF a sticker o crea un sticker de texto
 export default {
   name: 'sticker',
   aliases: ['s'],
-  description: 'Convierte imagen, video o GIF a sticker, o crea un sticker con texto.',
+  description: 'Convierte imagen, video o GIF a sticker de hasta 500 KB; añade audio a videos compatibles.',
   async execute({ sock, msg, chatId, args, rawArgs, reply }) {
     // 1. Modo sticker de texto: "!sticker texto Hola mundo"
     if (args[0] && args[0].toLowerCase() === 'texto') {
@@ -54,8 +60,9 @@ export default {
     }
 
     const esVideo = tipoMedia === 'videoMessage';
-    if (esVideo && Number(objetivo.message.videoMessage?.seconds || 0) > 12) {
-      return reply('⚠️ El video/GIF es muy largo. Usa uno de máximo *10 segundos*.');
+    const mediaMessage = esVideo ? objetivo.message.videoMessage : objetivo.message.imageMessage;
+    if (mediaDemasiadoPesado(mediaMessage)) {
+      return reply('⚠️ El archivo supera el límite de 64 MB. Envía un archivo más liviano.');
     }
 
     await sock.sendMessage(chatId, { react: { text: '⏳', key: msg.key } });
@@ -66,8 +73,19 @@ export default {
         {},
         { logger: silentLogger, reuploadRequest: sock.updateMediaMessage }
       );
+      if (buffer.length > MAX_MEDIA_BYTES) {
+        throw new Error('El archivo supera el límite de 64 MB. Envía un archivo más liviano.');
+      }
       const stickerWebp = await mediaASticker(buffer, { esVideo });
-      await sock.sendMessage(chatId, { sticker: stickerWebp }, { quoted: msg });
+      const audioSticker = esVideo ? await extraerAudioSticker(buffer) : null;
+      await sock.sendMessage(
+        chatId,
+        audioSticker ? { sticker: stickerWebp, sound: audioSticker } : { sticker: stickerWebp },
+        { quoted: msg }
+      );
+      if (esVideo && !audioSticker) {
+        await reply('ℹ️ El video no tiene una pista de audio. Envié el sticker animado sin sonido.');
+      }
       await sock.sendMessage(chatId, { react: { text: '✅', key: msg.key } });
     } catch (err) {
       console.error('❌ Error en !sticker:', err);
