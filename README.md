@@ -45,6 +45,7 @@ Bot completo de WhatsApp creado con **Node.js 20+**, **Baileys v7** y **FFmpeg**
 | `!verdad` | — | Envía una pregunta aleatoria de **Verdad** (**110** preguntas divertidas y picantes pero no explícitas). |
 | `!reto` | — | Envía un **Reto** aleatorio (**110** retos divertidos). |
 | `!verdad_o_reto` | `!vdr` | Elige al azar **Verdad** o **Reto** y menciona a un miembro aleatorio del grupo. |
+| `!vdhot [verdad\|reto]` | — | Verdad o reto coqueto para parejas adultas; cualquiera puede pasar. |
 | `!ruleta` | — | Ruleta rusa de la suerte con premios en monedas y castigos. |
 | `!ppt <piedra\|papel\|tijera>` | — | Piedra, papel o tijera contra el bot (ganas **+25 monedas**). |
 | `!trivia` | — | Pregunta de cultura general con 4 opciones (`A/B/C/D`), **30 segundos** para responder y **+50 monedas** de premio. |

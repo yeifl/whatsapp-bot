@@ -21,6 +21,7 @@ export default {
       `• ${p}tomedia — Sticker a imagen PNG\n\n` +
       `🎮 *DINÁMICAS Y JUEGOS*\n` +
       `• ${p}verdad | ${p}reto | ${p}verdad_o_reto (${p}vdr)\n` +
+      `• ${p}vdhot [verdad|reto] — Para parejas adultas\n` +
       `• ${p}ruleta — Ruleta rusa de premios y castigos\n` +
       `• ${p}ppt <piedra|papel|tijera> — Contra el bot\n` +
       `• ${p}trivia — Cultura general (30s, +50 monedas)\n` +
