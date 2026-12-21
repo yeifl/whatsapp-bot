@@ -4,7 +4,7 @@
 
 export const config = {
   // Nombre del bot visible en mensajes y menú
-  botName: 'NexusBot',
+  botName: 'Kira',
 
   // Prefijo obligatorio de comandos (ejemplo: !menu, !sticker, !trivia)
   prefix: '!',

@@ -1,4 +1,4 @@
-# 🤖 NexusBot — Bot de WhatsApp Estilo Discord
+# 🤖 Kira — Bot de WhatsApp Estilo Discord
 
 Bot completo de WhatsApp creado con **Node.js 20+**, **Baileys v7** y **FFmpeg**. Incluye stickers (imagen, video, GIF y texto), dinámicas y juegos con **+100 verdades y +100 retos**, economía, niveles **XP automáticos**, **22 comandos de roleplay con GIFs de anime**, comandos de humor y herramientas de administración de grupos.
 
