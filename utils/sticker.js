@@ -317,6 +317,38 @@ export async function textoASticker(texto, { colorFondo = '0x1e1f22', colorTexto
 }
 
 /**
+ * Crea un clip cuadrado de hasta seis segundos y conserva la pista de audio.
+ */
+export async function crearClipVideo(bufferEntrada) {
+  const entrada = archivoTemp('mp4');
+  const salida = archivoTemp('mp4');
+  try {
+    writeFileSync(entrada, bufferEntrada);
+    await ejecutarFfmpeg([
+      '-y',
+      '-i', entrada,
+      '-t', '6',
+      '-map', '0:v:0',
+      '-map', '0:a?',
+      '-vf', 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512,setsar=1,fps=24',
+      '-c:v', 'libx264',
+      '-preset', 'veryfast',
+      '-crf', '26',
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', '96k',
+      '-ac', '2',
+      '-movflags', '+faststart',
+      salida,
+    ]);
+    return readFileSync(salida);
+  } finally {
+    borrarSeguro(entrada);
+    borrarSeguro(salida);
+  }
+}
+
+/**
  * Convierte un sticker estático (WebP) a imagen PNG.
  */
 export async function stickerAImagen(webpBuffer) {
